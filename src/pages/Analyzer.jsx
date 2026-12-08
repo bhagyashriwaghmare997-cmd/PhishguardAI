@@ -1,12 +1,17 @@
 import { useState } from "react";
 
 export default function Analyzer() {
-  const [email, setEmail] = useState("");
+  const [emailText, setEmailText] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const analyze = async () => {
+  const analyzeEmail = async () => {
+    if (!emailText.trim()) {
+      setError("Please paste an email first.");
+      return;
+    }
+
     setLoading(true);
     setError("");
     setResult(null);
@@ -14,49 +19,68 @@ export default function Analyzer() {
     try {
       const response = await fetch("http://127.0.0.1:8000/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: email }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text: emailText }),
       });
 
-      if (!response.ok) throw new Error("API failed");
+      if (!response.ok) {
+        throw new Error("API request failed");
+      }
 
       const data = await response.json();
-      setResult(data);
 
-      const old = JSON.parse(localStorage.getItem("history") || "[]");
-      old.unshift({
+      const analysisResult = {
         label: data.label,
         phishing_probability: data.phishing_probability,
         legitimate_probability: data.legitimate_probability,
-        preview: email.slice(0, 80),
+      };
+
+      setResult(analysisResult);
+
+      const history = JSON.parse(localStorage.getItem("history") || "[]");
+
+      history.unshift({
+        label: data.label,
+        preview: emailText.slice(0, 80),
         date: new Date().toLocaleString(),
+        phishing_probability: data.phishing_probability,
+        legitimate_probability: data.legitimate_probability,
       });
-      localStorage.setItem("history", JSON.stringify(old));
+
+      localStorage.setItem("history", JSON.stringify(history));
     } catch (err) {
-      setError("Could not analyze the email. Is the backend running?");
+      setError(
+        "Could not connect to the API. Please make sure the FastAPI server is running."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const color = {
-    Legitimate: "text-green-400 border-green-400",
-    Phishing: "text-red-400 border-red-400",
-  };
+  const confidence =
+    result?.label === "Phishing"
+      ? result.phishing_probability * 100
+      : result?.legitimate_probability * 100;
 
   return (
     <section className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold text-center">Email Analyzer</h1>
+      <h1 className="text-3xl font-bold text-center mb-6">
+        Phishing Email Analyzer
+      </h1>
+
       <textarea
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Paste the email text here..."
-        className="w-full h-56 mt-6 p-4 rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:border-green-400"
+        value={emailText}
+        onChange={(event) => setEmailText(event.target.value)}
+        placeholder="Paste the email content here..."
+        className="w-full h-40 p-4 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
       />
+
       <button
-        onClick={analyze}
-        disabled={loading || !email.trim()}
-        className="mt-4 w-full py-3 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 font-semibold disabled:opacity-40"
+        onClick={analyzeEmail}
+        disabled={loading}
+        className="mt-4 w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl"
       >
         {loading ? "Analyzing..." : "Analyze Email"}
       </button>
@@ -64,14 +88,32 @@ export default function Analyzer() {
       {error && <p className="mt-4 text-red-400 text-center">{error}</p>}
 
       {result && (
-        <div className={`mt-8 p-6 rounded-xl border-2 bg-slate-900 ${color[result.label]}`}>
-          <h2 className="text-3xl font-bold">{result.label}</h2>
-          <p className="text-slate-300 mt-1">
-            Phishing probability: {(result.phishing_probability * 100).toFixed(2)}%
+        <div
+          className={`mt-6 p-6 rounded-xl border-2 bg-slate-900 ${
+            result.label === "Phishing" ? "border-red-400" : "border-green-400"
+          }`}
+        >
+          <h2 className="text-2xl font-bold">
+            {result.label === "Phishing"
+              ? "Phishing Email Detected"
+              : "Legitimate Email"}
+          </h2>
+
+          <p className="mt-2 text-slate-300">
+            Confidence: {confidence.toFixed(1)}%
           </p>
-          <p className="text-slate-300">
-            Legitimate probability: {(result.legitimate_probability * 100).toFixed(2)}%
-          </p>
+
+          <div className="mt-4 text-sm text-slate-400">
+            <p>
+              Phishing probability:{" "}
+              {(result.phishing_probability * 100).toFixed(1)}%
+            </p>
+
+            <p>
+              Legitimate probability:{" "}
+              {(result.legitimate_probability * 100).toFixed(1)}%
+            </p>
+          </div>
         </div>
       )}
     </section>
