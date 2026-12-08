@@ -58,6 +58,44 @@ export default function Analyzer() {
       setLoading(false);
     }
   };
+  const downloadReport = () => {
+  if (!result) return;
+
+  const report = `
+PhishGuard AI Analysis Report
+=============================
+
+Date: ${new Date().toLocaleString()}
+
+Prediction: ${result.label}
+Confidence: ${confidence.toFixed(1)}%
+Risk Level: ${
+    result.label === "Phishing"
+      ? result.phishing_probability >= 0.9
+        ? "High"
+        : result.phishing_probability >= 0.7
+        ? "Medium"
+        : "Low"
+      : "Low"
+  }
+
+Phishing Probability: ${(result.phishing_probability * 100).toFixed(1)}%
+Legitimate Probability: ${(result.legitimate_probability * 100).toFixed(1)}%
+
+Email Preview:
+${emailText.slice(0, 300)}
+`;
+
+  const blob = new Blob([report], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "phishguard-report.txt";
+  link.click();
+
+  URL.revokeObjectURL(url);
+};
 
   const confidence =
     result?.label === "Phishing"
@@ -125,6 +163,12 @@ export default function Analyzer() {
               {(result.legitimate_probability * 100).toFixed(1)}%
             </p>
           </div>
+          <button
+  onClick={downloadReport}
+  className="mt-6 w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl"
+>
+  Download Report
+</button>
         </div>
       )}
       <div className="mt-10 p-6 rounded-xl bg-slate-900 border border-slate-700">
