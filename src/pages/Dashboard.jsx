@@ -4,8 +4,7 @@ export default function Dashboard() {
   const items = JSON.parse(localStorage.getItem("history") || "[]");
   const count = (l) => items.filter((i) => i.label === l).length;
   const data = [
-    { name: "Safe", value: count("Safe"), color: "#4ade80" },
-    { name: "Suspicious", value: count("Suspicious"), color: "#facc15" },
+    { name: "Legitimate", value: count("Legitimate"), color: "#4ade80" },
     { name: "Phishing", value: count("Phishing"), color: "#f87171" },
   ];
 
