@@ -103,6 +103,17 @@ export default function Analyzer() {
             Confidence: {confidence.toFixed(1)}%
           </p>
 
+          <p className="mt-1 text-slate-300">
+  Risk level:{" "}
+  {result.label === "Phishing"
+    ? result.phishing_probability >= 0.9
+      ? "High"
+      : result.phishing_probability >= 0.7
+      ? "Medium"
+      : "Low"
+    : "Low"}
+</p>
+
           <div className="mt-4 text-sm text-slate-400">
             <p>
               Phishing probability:{" "}
