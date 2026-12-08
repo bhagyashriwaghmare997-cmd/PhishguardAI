@@ -127,6 +127,29 @@ export default function Analyzer() {
           </div>
         </div>
       )}
+      <div className="mt-10 p-6 rounded-xl bg-slate-900 border border-slate-700">
+        <h2 className="text-xl font-bold mb-3">How PhishGuard AI Works</h2>
+
+        <p className="text-slate-300">
+          PhishGuard AI analyzes the text of an email using a machine learning
+          model trained to recognize patterns commonly found in phishing
+          messages.
+        </p>
+
+        <ul className="mt-4 space-y-2 text-slate-400">
+          <li>
+            The email text is converted into numerical features using TF-IDF.
+          </li>
+          <li>
+            A Logistic Regression model predicts whether the email is phishing
+            or legitimate.
+          </li>
+          <li>
+            The model also provides probability scores used to calculate
+            confidence and risk level.
+          </li>
+        </ul>
+      </div>
     </section>
   );
 }
